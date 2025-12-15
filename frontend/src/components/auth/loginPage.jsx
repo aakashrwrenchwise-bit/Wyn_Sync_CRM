@@ -10,32 +10,32 @@ import {backend_url} from '../../config';
 export function LoginPage() {
     const navigate = useNavigate();
     const [user,setuser]=useState({});
-    // const handleNavigate = async() => {
+    const handleNavigate = async() => {
      
-    //         try {
-    //             const response=await axios.post(`${backend_url}/api/login/`,{
-    //                 email:formData.email,
-    //                 password:formData.password
-    //             });
-    //             console.log(response.data.user);
-    //             localStorage.setItem('user',JSON.stringify(response.data.user));
-    //             setuser(response.data.user);
-    //             if(response.data.user.role==='Admin'){
-    //                 navigate('/admin');
-    //             }else if(response.data.user.role==='Manager'){
-    //                 navigate('/manager');
-    //             }else if(response.data.user.role==='Team Lead'){
-    //                 navigate('/teamlead');
-    //             }else if(response.data.user.role==='Sales Executive'){
-    //                 navigate('/salesexecutive');
-    //             }   
+            try {
+                const response=await axios.post(`${backend_url}/api/login/`,{
+                    email:formData.email,
+                    password:formData.password
+                });
+                console.log(response.data.user);
+                localStorage.setItem('user',JSON.stringify(response.data.user));
+                setuser(response.data.user);
+                if(response.data.user.role==='Admin' || 'CEO'){
+                    navigate('/admin');
+                }else if(response.data.user.role==='Manager'){
+                    navigate('/manager');
+                }else if(response.data.user.role==='Team Lead'){
+                    navigate('/teamlead');
+                }else if(response.data.user.role==='Sales Executive'){
+                    navigate('/salesexecutive');
+                }   
 
             
-    //         } catch (error) {
-    //             console.error('❌ Error logging in user:', error);
-    //         }
+            } catch (error) {
+                console.error('❌ Error logging in user:', error);
+            }
      
-    // };
+    };
 
     const [showPassword, setShowPassword] = useState(false);
     const [formData, setFormData] = useState({
@@ -255,7 +255,7 @@ export function LoginPage() {
                             type="submit"
                             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-xl disabled:opacity-50 font-medium"
                             disabled={isSubmitting}
-                            // onClick={handleNavigate}
+                            onClick={handleNavigate}
                         >
                             {isSubmitting ? (
                                 <span className="flex items-center justify-center">

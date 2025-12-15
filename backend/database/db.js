@@ -41,6 +41,7 @@ const pool = new Pool({
 console.log("PG_USER:", process.env.PG_USER);
 console.log("PG_PASSWORD TYPE:", typeof process.env.PG_PASSWORD);
 console.log("PG_PASSWORD VALUE:", process.env.PG_PASSWORD);
+console.log("PG_DATABASE:",process.env.PG_DATABASE)
 
 
 pool.connect()

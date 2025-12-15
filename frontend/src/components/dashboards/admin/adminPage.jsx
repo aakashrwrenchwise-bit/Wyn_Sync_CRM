@@ -276,10 +276,10 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-xl bg-white text-gray-700 hover:bg-gray-50 text-sm transition-all hover:shadow-sm">
+           {/* <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-xl bg-white text-gray-700 hover:bg-gray-50 text-sm transition-all hover:shadow-sm">
               <Filter className="w-4 h-4" />
               Filters
-            </button>
+            </button> */}
             <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-xl bg-white text-gray-700 hover:bg-gray-50 text-sm transition-all hover:shadow-sm">
               <Download className="w-4 h-4" />
               Export

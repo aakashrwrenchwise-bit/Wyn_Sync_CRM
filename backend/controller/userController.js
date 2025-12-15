@@ -1,65 +1,123 @@
-import pool from '../database/db.js';
+import pool from "../database/db.js";
 
 // ================== USER FUNCTIONS ==================
-export const addUser = async (req, res) => {
-  const { 
-    name, 
-    email, 
-    password, 
-    role, 
-    reports_to, 
-    status 
-  } = req.body;
+// export const addUser = async (req, res) => {
+//   const {
+//     name,
+//     email,
+//     password,
+//     role,
+//     reports_to,
+//     status
+//   } = req.body;
 
-  const allowedRoles = ["Admin", "Manager", "Team Lead", "Sales Executive"];
+//   const allowedRoles = ["Admin","CEO", "Manager", "Team Lead", "Sales Executive"];
+//   if (!allowedRoles.includes(role)) {
+//     return res.status(400).json({
+//       success: false,
+//       message: `Invalid role. Allowed roles: ${allowedRoles.join(", ")}`
+//     });
+//   }
+
+//   try {
+//     const insertQuery = `
+//       INSERT INTO users (name, email, password, role, reports_to, status)
+//       VALUES ($1, $2, $3, $4, $5, $6)
+//       RETURNING *;
+//     `;
+
+//     const values = [
+//       name,
+//       email,
+//       password,
+//       role,
+//       reports_to || null,   // ✅ SINGLE SOURCE OF TRUTH
+//       status || "active"
+//     ];
+
+//     const result = await pool.query(insertQuery, values);
+
+//     return res.status(201).json({
+//       success: true,
+//       message: "User added successfully",
+//       user: result.rows[0]
+//     });
+
+//   } catch (error) {
+//     console.error("❌ Error adding user:", error.message);
+
+//     if (error.code === "23505") {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Email already exists"
+//       });
+//     }
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Internal server error"
+//     });
+//   }
+// };
+
+export const addUser = async (req, res) => {
+  const { name, email, password, role, reports_to, status } = req.body;
+
+  const allowedRoles = [
+    "Admin",
+    "CEO",
+    "Manager",
+    "Team Lead",
+    "Sales Executive",
+  ];
   if (!allowedRoles.includes(role)) {
     return res.status(400).json({
       success: false,
-      message: `Invalid role. Allowed roles: ${allowedRoles.join(", ")}`
+      message: `Invalid role`,
+    });
+  }
+
+  // ✅ ROLE-BASED reports_to VALIDATION
+  if (["Team Lead","Sales Executive"].includes(role) && !reports_to) {
+    return res.status(400).json({
+      success: false,
+      message: `${role} must have reports_to`,
+    });
+  }
+
+  if (["CEO", "Admin"].includes(role) && reports_to) {
+    return res.status(400).json({
+      success: false,
+      message: `${role} cannot have reports_to`,
     });
   }
 
   try {
-    const insertQuery = `
+    const result = await pool.query(
+      `
       INSERT INTO users (name, email, password, role, reports_to, status)
-      VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING *;
-    `;
+      VALUES ($1,$2,$3,$4,$5,$6)
+      RETURNING *
+      `,
+      [
+        name,
+        email,
+        password,
+        role,
+        reports_to ?? null, // ✅ CORRECT
+        status ?? "active",
+      ]
+    );
 
-    const values = [
-      name,
-      email,
-      password,
-      role,
-      reports_to || null,   // ✅ SINGLE SOURCE OF TRUTH
-      status || "active"
-    ];
-
-    const result = await pool.query(insertQuery, values);
-
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
-      message: "User added successfully",
-      user: result.rows[0]
+      user: result.rows[0],
     });
-
-  } catch (error) {
-    console.error("❌ Error adding user:", error.message);
-
-    if (error.code === "23505") {
-      return res.status(400).json({
-        success: false,
-        message: "Email already exists"
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error"
-    });
+  } catch (err) {
+    console.error("❌ Add user error:", err.message);
+    res.status(500).json({ success: false, message: err.message });
   }
 };
-
 
 export const updateUser = async (req, res) => {
   const { id } = req.params;
@@ -86,13 +144,15 @@ export const updateUser = async (req, res) => {
       role || null,
       reports_to || null, // UUID ONLY
       status || null,
-      id
+      id,
     ];
 
     const result = await pool.query(updateQuery, values);
 
     if (result.rowCount === 0) {
-      return res.status(404).json({ success: false, message: "User not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
     }
 
     res.json({
@@ -100,13 +160,11 @@ export const updateUser = async (req, res) => {
       message: "User updated successfully",
       user: result.rows[0],
     });
-
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
-
 
 export const deleteUser = async (req, res) => {
   const { id } = req.params;
@@ -118,22 +176,21 @@ export const deleteUser = async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({
         success: false,
-        message: "User not found"
+        message: "User not found",
       });
     }
 
     return res.status(200).json({
       success: true,
       message: "User deleted successfully",
-      deletedUser: result.rows[0]
+      deletedUser: result.rows[0],
     });
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -162,18 +219,16 @@ export const getAllUsers = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      users: result.rows
+      users: result.rows,
     });
   } catch (error) {
     console.error("❌ Error fetching users:", error);
     res.status(500).json({
       success: false,
-      message: "Failed to fetch users"
+      message: "Failed to fetch users",
     });
   }
 };
-
-
 
 export const getAllLeaders = async (req, res) => {
   try {
@@ -187,9 +242,8 @@ export const getAllLeaders = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      leaders: result.rows
+      leaders: result.rows,
     });
-
   } catch (error) {
     console.error("Error fetching leaders:", error);
     res.status(500).json({ success: false, message: "Error fetching leaders" });
@@ -201,17 +255,19 @@ export const getAllLeaders = async (req, res) => {
 export const getAllLeads = async (req, res) => {
   try {
     // const result = await pool.query('SELECT * FROM users WHERE role = $1 ORDER BY name ASC', ['Sales Executive']);
-    const result = await pool.query('SELECT * FROM users WHERE role = $1', ['Sales Executive']);
+    const result = await pool.query("SELECT * FROM users WHERE role = $1", [
+      "Sales Executive",
+    ]);
     res.status(200).json({
       success: true,
-      message: 'All leads fetched successfully',
+      message: "All leads fetched successfully",
       leads: result.rows,
     });
   } catch (err) {
-    console.error('❌ Error fetching leads:', err);
+    console.error("❌ Error fetching leads:", err);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch leads',
+      message: "Failed to fetch leads",
     });
   }
 };
@@ -220,20 +276,20 @@ export const getAllLeads = async (req, res) => {
 export const getAllTeamLeads = async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, name FROM users WHERE role = $1 ORDER BY name ASC',
-      ['Team Lead']  // Changed from 'TL' to 'Team Lead'
+      "SELECT id, name FROM users WHERE role = $1 ORDER BY name ASC",
+      ["Team Lead"] // Changed from 'TL' to 'Team Lead'
     );
 
     res.status(200).json({
       success: true,
-      message: 'All Team Leads fetched successfully',
+      message: "All Team Leads fetched successfully",
       teamLeads: result.rows,
     });
   } catch (err) {
-    console.error('❌ Error fetching Team Leads:', err);
+    console.error("❌ Error fetching Team Leads:", err);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch Team Leads',
+      message: "Failed to fetch Team Leads",
     });
   }
 };
@@ -242,20 +298,20 @@ export const getAllExecutives = async (req, res) => {
   try {
     const result = await pool.query(
       // 'SELECT id, name FROM users WHERE role = $1 ORDER BY name ASC',
-      'SELECT id, name FROM users WHERE role = $1',
-      ['Sales Executive']
+      "SELECT id, name FROM users WHERE role = $1",
+      ["Sales Executive"]
     );
 
     res.status(200).json({
       success: true,
-      message: 'All Executives fetched successfully',
+      message: "All Executives fetched successfully",
       executives: result.rows,
     });
   } catch (err) {
-    console.error('❌ Error fetching Executives:', err);
+    console.error("❌ Error fetching Executives:", err);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch Executives',
+      message: "Failed to fetch Executives",
     });
   }
 };
@@ -282,60 +338,63 @@ export const getAllTemplates = async (req, res) => {
     // Check if table is empty and insert sample templates if needed
     const checkEmptyQuery = `SELECT COUNT(*) FROM email_templates`;
     const countResult = await pool.query(checkEmptyQuery);
-    
+
     if (parseInt(countResult.rows[0].count) === 0) {
       // Insert sample templates
       const sampleTemplates = [
         {
-          title: 'Welcome Email',
-          subject: 'Welcome to Our Platform! 🎉',
+          title: "Welcome Email",
+          subject: "Welcome to Our Platform! 🎉",
           content: `Dear [Name],\n\nThank you for signing up with NovaTrack CRM. We're excited to help you manage leads, automate tasks, and grow your business faster.\n\nLogin to your dashboard:\n👉 https://novatrackcrm.com/login\n\nIf you need any support, feel free to reach out.\n\nWarm regards,\nAadhira\nNovaTrack CRM`,
-          category: 'onboarding'
+          category: "onboarding",
         },
         {
-          title: 'Follow-up Email',
-          subject: 'Quick Follow-Up – Need Help with Activation?',
+          title: "Follow-up Email",
+          subject: "Quick Follow-Up – Need Help with Activation?",
           content: `Hi [Name],\n\nJust checking in — we noticed you haven't completed your SkyFlow CRM activation yet.\n\nHere's your payment link again:\n👉 https://skyflowcrm.com/pay/SF22910\n\nIf you want a quick demo, reply YES.\n\nThanks,\n[Your Name]\nSkyFlow CRM`,
-          category: 'followup'
+          category: "followup",
         },
         {
-          title: 'Payment Reminder',
-          subject: 'Your Payment Link – Activate Your Account',
+          title: "Payment Reminder",
+          subject: "Your Payment Link – Activate Your Account",
           content: `Dear [Name],\n\nHere is your payment link to activate your LeadSprout CRM subscription:\n\n👉 https://leadsproutcrm.com/pay/LS48392\n\nOnce the payment is completed, your account will be activated instantly.\n\nBest regards,\n[Your Name]\nLeadSprout CRM`,
-          category: 'payment'
-        }
+          category: "payment",
+        },
       ];
 
       for (const template of sampleTemplates) {
         await pool.query(
           `INSERT INTO email_templates (title, subject, content, category) 
            VALUES ($1, $2, $3, $4)`,
-          [template.title, template.subject, template.content, template.category]
+          [
+            template.title,
+            template.subject,
+            template.content,
+            template.category,
+          ]
         );
       }
     }
 
     // Fetch all templates
     const result = await pool.query(
-      'SELECT id, title, subject, content, category FROM email_templates ORDER BY title ASC'
+      "SELECT id, title, subject, content, category FROM email_templates ORDER BY title ASC"
     );
 
     res.status(200).json({
       success: true,
-      message: 'Email templates fetched successfully',
-      templates: result.rows
+      message: "Email templates fetched successfully",
+      templates: result.rows,
     });
-
   } catch (err) {
-    console.error('❌ Error fetching email templates:', err);
+    console.error("❌ Error fetching email templates:", err);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch email templates',
-      error: err.message
+      message: "Failed to fetch email templates",
+      error: err.message,
     });
   }
 };
-
 
 export const getUsersByManager = async (req, res) => {
   const { managerId } = req.params;
@@ -354,7 +413,7 @@ export const getUsersByManager = async (req, res) => {
     // 2️⃣ Get Sales Executives under those TLs
     let salesExecs = [];
     if (tls.length > 0) {
-      const tlIds = tls.map(tl => tl.id);
+      const tlIds = tls.map((tl) => tl.id);
       const execQuery = `
         SELECT id, name, email, role, status, reports_to
         FROM users
@@ -377,4 +436,3 @@ export const getUsersByManager = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
-

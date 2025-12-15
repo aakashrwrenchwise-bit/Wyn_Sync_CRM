@@ -292,7 +292,7 @@ console.log("Leads loaded:", leads);
   };
 
   const handleLeadClick = (lead) => {
-    navigate(`/lead/lead-details/${lead.id}`, {
+    navigate(`/admin/lead-details/${lead.id}`, {
       state: {
         lead,
         fromLeadsList: true,
@@ -626,13 +626,13 @@ console.log("Leads loaded:", leads);
                             >
                               <Edit className="w-4 h-4" />
                             </button>
-                            <button
+                            {/* <button
                               onClick={() => handleLeadAction(lead, "assign")}
                               className="p-2 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
                               title="Assign"
                             >
                               <UserPlus className="w-4 h-4" />
-                            </button>
+                            </button> */}
                           </div>
                         </td>
                       </tr>

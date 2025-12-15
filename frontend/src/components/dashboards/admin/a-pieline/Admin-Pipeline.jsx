@@ -90,7 +90,7 @@ export default function AdminPipeline() {
 useEffect(() => {
   const fetchLeads = async () => {
     try {
-      const res = await axios.get(`${backend_url}/api/admin/all`);
+      const res = await axios.get(`${backend_url}/api/lead/all`);
       console.log("Fetched Leads:", res.data);
       if (res.data.success) {
         const leads = res.data.leads;
@@ -229,7 +229,7 @@ useEffect(() => {
 
     // ✅ Send user info to backend
     try {
-      const res = await axios.put(`${backend_url}/api/admin/updateStage/${draggedLead.id}`, {
+      const res = await axios.put(`${backend_url}/api/lead/updateStage/${draggedLead.id}`, {
         stage: targetColumnId,
         updatedById: user.id,
         updatedByName: user.name,

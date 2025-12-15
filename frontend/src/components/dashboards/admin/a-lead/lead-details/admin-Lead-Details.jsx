@@ -78,7 +78,7 @@ export default function LeadDetail({ leadId, onNavigate, userRole }) {
 
     // ✅ refetch updated lead from backend
     try {
-      const res = await fetch(`${backend_url}/api/admin/single/${leadData.id}`);
+      const res = await fetch(`${backend_url}/api/lead/single/${leadData.id}`);
       const data = await res.json();
       console.log("Refetched Lead Data:", data.lead);
 
